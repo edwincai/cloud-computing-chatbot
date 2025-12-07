@@ -1,3 +1,7 @@
+###############################################
+# Autoscaling Module Variables
+###############################################
+
 variable "project_name" {
   type        = string
   description = "Project name prefix"
@@ -28,14 +32,9 @@ variable "github_repo_url" {
   description = "GitHub repository URL for chatbot app"
 }
 
-variable "app_port" {
-  type        = number
-  description = "App port"
-}
-
 variable "subnet_ids" {
   type        = list(string)
-  description = "Subnets for ASG"
+  description = "Public subnets for EC2 Auto Scaling Group"
 }
 
 variable "target_group_arn" {

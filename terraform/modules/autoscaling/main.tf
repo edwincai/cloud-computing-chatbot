@@ -1,16 +1,23 @@
-data "aws_ami" "ubuntu" {
+# Find latest Amazon Linux 2 AMI
+data "aws_ami" "amazon_linux" {
   most_recent = true
-  owners      = ["099720109477"]
+  owners      = ["137112412989"] # Amazon
 
   filter {
     name   = "name"
-    values = ["ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"]
+    values = ["amzn2-ami-hvm-*-x86_64-gp2"]
+  }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
   }
 }
 
+# Launch template for EC2 instances in the ASG
 resource "aws_launch_template" "lt" {
   name_prefix   = "${var.project_name}-lt-"
-  image_id      = data.aws_ami.ubuntu.id
+  image_id      = data.aws_ami.amazon_linux.id
   instance_type = var.instance_type
   key_name      = var.key_name
 
@@ -23,10 +30,15 @@ resource "aws_launch_template" "lt" {
     associate_public_ip_address = true
   }
 
-  user_data = base64encode(templatefile("${path.module}/userdata.sh", {
-    GITHUB_REPO_URL = var.github_repo_url
-    APP_PORT        = var.app_port
-  }))
+  # Docker-based user data that clones your GitHub repo and runs the container on port 8080
+  user_data = base64encode(
+    templatefile(
+      "${path.module}/../../templates/userdata_docker.sh.tpl",
+      {
+        github_repo_url = var.github_repo_url
+      }
+    )
+  )
 
   lifecycle {
     create_before_destroy = true
@@ -41,6 +53,7 @@ resource "aws_launch_template" "lt" {
   }
 }
 
+# Auto Scaling Group
 resource "aws_autoscaling_group" "asg" {
   name                      = "${var.project_name}-asg"
   max_size                  = var.max_size
@@ -67,6 +80,7 @@ resource "aws_autoscaling_group" "asg" {
   }
 }
 
+# Target tracking scaling policy (keep avg CPU around 50%)
 resource "aws_autoscaling_policy" "cpu_target" {
   name                   = "${var.project_name}-cpu50"
   autoscaling_group_name = aws_autoscaling_group.asg.name
