@@ -14,19 +14,20 @@ usermod -aG docker ec2-user || true
 
 # ---- App setup ----
 APP_DIR="/opt/chatbot-app"
-REPO_URL="${github_repo_url}"
-BRANCH_NAME="feature/docker-ci-cd"   # IMPORTANT: branch that has the Dockerfile
 
 rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR"
 
-# Clone your GitHub repo (your fork) and checkout the Docker branch
-git clone "$REPO_URL" "$APP_DIR"
+# Clone your GitHub repo (your fork)
+git clone "${github_repo_url}" "$APP_DIR"
 
 cd "$APP_DIR"
 
-# Checkout the branch that contains the Dockerfile
-git checkout "$BRANCH_NAME"
+# IMPORTANT: check out the branch that has the Dockerfile + CI/CD changes
+git checkout feature/docker-ci-cd || true
+
+# Optional: debug - list files so we can see Dockerfile is there
+ls -la
 
 # Build Docker image from the Dockerfile in repo root
 docker build -t chatbot-app .
